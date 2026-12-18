@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "Common definitions",
+  "description": "Shared scalar and object definitions for the Trip Repository Specification (schema: 1).",
+  "$defs": {
+    "nonEmptyString": {
+      "title": "string",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Non-empty string containing at least one non-whitespace character."
+    },
+    "markdown": {
+      "title": "markdown",
+      "type": "string",
+      "contentMediaType": "text/markdown",
+      "description": "Standard Markdown (GFM subset); may be empty. Prefer a `|` literal block scalar."
+    },
+    "slug": {
+      "title": "slug",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "Lowercase ASCII identifier starting with a letter or digit."
+    },
+    "isoDate": {
+      "title": "date",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date",
+      "description": "Valid calendar date (`YYYY-MM-DD`)."
+    },
+    "isoDateOrDateTime": {
+      "title": "date/datetime",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3]):[0-5][0-9])?$",
+      "description": "Valid calendar date (`YYYY-MM-DD`) or 24-hour local wall-clock datetime (`YYYY-MM-DDTHH:MM`, `00:00`–`23:59`, no UTC offset)."
+    },
+    "isoTime": {
+      "title": "time",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "description": "24-hour zero-padded local time (`HH:MM`, `00:00`–`23:59`)."
+    },
+    "timezone": {
+      "title": "timezone",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "IANA timezone name (e.g. `Asia/Tokyo`, `America/Los_Angeles`)."
+    },
+    "currency": {
+      "title": "currency",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 three-letter uppercase currency code (e.g. `USD`, `JPY`, `EUR`)."
+    },
+    "httpUrl": {
+      "title": "url",
+      "type": "string",
+      "pattern": "^https?://\\S+$",
+      "description": "Absolute `http://` or `https://` URL without whitespace."
+    },
+    "attachmentPath": {
+      "title": "attachment path",
+      "type": "string",
+      "pattern": "^attachments/(?!\\.{1,2}(?:/|$))[^/\\\\\\r\\n]+(?:/(?!\\.{1,2}(?:/|$))[^/\\\\\\r\\n]+)*$",
+      "description": "Normalized path relative to the trip root under `attachments/` (no leading `/`, `\\`, `.`, or `..` segments)."
+    },
+    "code": {
+      "title": "code",
+      "type": "object",
+      "description": "An explicitly copyable token such as a PNR, order ID, PIN, door code, or Wi-Fi password.",
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Short label describing the token (e.g. `PNR`, `Door code`)."
+        },
+        "value": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Exact token value (always a string; quote numeric-looking values in YAML)."
+        }
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
+    },
+    "attachment": {
+      "title": "attachment",
+      "type": "object",
+      "description": "A reference to a file stored under `attachments/`.",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/attachmentPath",
+          "description": "Path relative to the trip root; target file must exist."
+        },
+        "label": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Human-readable display label for the attachment."
+        }
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

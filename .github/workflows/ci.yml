@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and dev dependencies
+        run: python3 -m pip install --quiet -e ".[dev]"
+      - name: Check generated SPEC.md tables
+        run: python3 tools/gen_spec_tables.py --check
+      - name: Run tests
+        run: pytest -v
+      - name: Build wheel & sdist and smoke-test installed wheel
+        run: |
+          set -euo pipefail
+          python3 -m build
+          tmp_venv="$(mktemp -d)"
+          python3 -m venv "$tmp_venv"
+          "$tmp_venv/bin/pip" install --quiet dist/*.whl
+          (
+            cd /tmp
+            "$tmp_venv/bin/trip-validate" --version
+            "$tmp_venv/bin/trip-validate" \
+              --no-orphans --flat-pdfs --no-stray-root-md --require-referenced-bookings \
+              "$GITHUB_WORKSPACE/examples/kansai"
+          )
+          rm -rf "$tmp_venv"
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate example trip via composite action
+        uses: ./
+        with:
+          path: examples/kansai
+          no-orphans: true
+          flat-pdfs: true
+          no-stray-root-md: true
+          require-referenced-bookings: true

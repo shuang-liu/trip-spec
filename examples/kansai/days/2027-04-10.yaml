@@ -1,0 +1,23 @@
+date: "2027-04-10"
+leg: kyoto
+title: "Arrive KIX → Kyoto"
+route:
+  summary: "Haruka limited express from Kansai Airport to Kyoto Station (~75 min)."
+bookings:
+  - flight-outbound
+  - id: stay-kyoto-inn
+    role: checkin
+items:
+  - time: "16:00"
+    notes: |
+      Land at KIX, clear customs, and pick up IC cards.
+  - time: "18:30"
+    approx: true
+    notes: |
+      Check in at Kamo River Inn and drop bags.
+  - time: "19:30"
+    approx: true
+    highlight: true
+    notes: |
+      Evening walk along Pontocho Alley and dinner.
+      - Keep it flexible in case of flight delays.

@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bookings.schema.json",
+  "title": "Trip bookings (bookings.yaml)",
+  "description": "Single source of truth for bookings, planned reservations, and travel documents.",
+  "type": "object",
+  "required": [
+    "bookings"
+  ],
+  "properties": {
+    "bookings": {
+      "type": "array",
+      "description": "List of booking records (may be empty `[]`).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/slug",
+            "description": "Unique booking identifier across `bookings.yaml`."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "train",
+              "transit",
+              "ferry",
+              "car",
+              "transfer",
+              "stay",
+              "activity",
+              "dining",
+              "pass",
+              "document",
+              "other"
+            ],
+            "description": "Booking or document category."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending",
+              "unbooked",
+              "cancelled"
+            ],
+            "default": "confirmed",
+            "description": "Reservation status (`unbooked` drives derived to-book views)."
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Display title."
+          },
+          "short_title": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Compact title for summaries (falls back to `title`)."
+          },
+          "subtitle": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Short secondary line (e.g. route, room type, vehicle class)."
+          },
+          "url": {
+            "$ref": "common.schema.json#/$defs/httpUrl",
+            "description": "Provider, listing, or booking page URL."
+          },
+          "start": {
+            "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
+            "description": "Start, check-in, or departure (local time)."
+          },
+          "end": {
+            "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
+            "description": "End, check-out, or arrival (local time). Must be `>= start` unless `end_timezone` differs from `timezone` (e.g. crossing the date line), in which case UTC instants are compared when both include a time."
+          },
+          "timezone": {
+            "$ref": "common.schema.json#/$defs/timezone",
+            "description": "Timezone for `start` and `cancel_by` (falls back to `trip.yaml` `timezone`)."
+          },
+          "end_timezone": {
+            "$ref": "common.schema.json#/$defs/timezone",
+            "description": "Timezone for `end` when different from `timezone`."
+          },
+          "travelers": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/slug"
+            },
+            "uniqueItems": true,
+            "description": "Subset of `trip.yaml` `travelers[].id`. Omit when the booking applies to everyone."
+          },
+          "backup_for": {
+            "$ref": "common.schema.json#/$defs/slug",
+            "description": "Another booking's `id` that this booking serves as a backup or hold for (cannot reference itself)."
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            },
+            "description": "Explicitly copyable tokens (PNR, order ID, PIN, door code, Wi-Fi, etc.)."
+          },
+          "location": {
+            "type": "object",
+            "description": "Venue, address, coordinates, or map link.",
+            "properties": {
+              "name": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Place or meeting-point name."
+              },
+              "address": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Street address."
+              },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90,
+                "description": "WGS 84 latitude in decimal degrees."
+              },
+              "lng": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "WGS 84 longitude in decimal degrees."
+              },
+              "url": {
+                "$ref": "common.schema.json#/$defs/httpUrl",
+                "description": "Map or directions URL."
+              }
+            },
+            "dependentRequired": {
+              "lat": [
+                "lng"
+              ],
+              "lng": [
+                "lat"
+              ]
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          },
+          "contact": {
+            "type": "object",
+            "description": "Provider or host contact details.",
+            "properties": {
+              "name": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Contact person or desk name."
+              },
+              "phone": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Phone number."
+              },
+              "email": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Email address."
+              }
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          },
+          "cost": {
+            "type": "object",
+            "description": "Price and payment state.",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Total amount in `currency`."
+              },
+              "currency": {
+                "$ref": "common.schema.json#/$defs/currency",
+                "description": "Currency for `amount`."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "paid",
+                  "due",
+                  "estimated",
+                  "free"
+                ],
+                "description": "Payment status."
+              },
+              "note": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Short pricing or payment note (e.g. deposit, points, pay at desk)."
+              }
+            },
+            "dependentRequired": {
+              "amount": [
+                "currency"
+              ]
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          },
+          "cancel_by": {
+            "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
+            "description": "Cancellation deadline (drives derived deadline views)."
+          },
+          "cancel_note": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Short cancellation policy note (e.g. `Free cancellation`, `10% fee`)."
+          },
+          "book_opens": {
+            "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
+            "description": "When booking opens (useful for `status: unbooked`)."
+          },
+          "book_by": {
+            "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
+            "description": "Target date or time to finish booking."
+          },
+          "laundry": {
+            "type": "object",
+            "description": "Laundry availability (typically on `stay` bookings).",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "tight",
+                  "none"
+                ],
+                "description": "Laundry availability level."
+              },
+              "note": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Details such as coin/card payment, hours, or dryer availability."
+              }
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          },
+          "passengers": {
+            "type": "array",
+            "description": "Per-traveler breakdown (e.g. individual e-tickets, seats, or visas).",
+            "items": {
+              "type": "object",
+              "anyOf": [
+                {
+                  "required": [
+                    "traveler"
+                  ]
+                },
+                {
+                  "required": [
+                    "label"
+                  ]
+                }
+              ],
+              "properties": {
+                "traveler": {
+                  "$ref": "common.schema.json#/$defs/slug",
+                  "description": "Must match a `travelers[].id` in `trip.yaml`."
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/nonEmptyString",
+                  "description": "Display label when not tied to a single traveler ID (or to override it)."
+                },
+                "codes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/code"
+                  },
+                  "description": "Per-traveler copyable tokens (e.g. ticket number, seat)."
+                },
+                "attachments": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/attachment"
+                  },
+                  "description": "Per-traveler attachments."
+                },
+                "notes": {
+                  "$ref": "common.schema.json#/$defs/markdown",
+                  "description": "Per-traveler notes."
+                }
+              },
+              "patternProperties": {
+                "^x_": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/attachment"
+            },
+            "description": "Referenced confirmation, ticket, receipt, or document files."
+          },
+          "updates": {
+            "type": "array",
+            "description": "Post-booking changes not reflected in original archived attachments (e.g. seats picked online, later receipt).",
+            "items": {
+              "type": "object",
+              "required": [
+                "date",
+                "note"
+              ],
+              "properties": {
+                "date": {
+                  "$ref": "common.schema.json#/$defs/isoDate",
+                  "description": "Date the change was made or confirmed."
+                },
+                "note": {
+                  "$ref": "common.schema.json#/$defs/markdown",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "description": "Description of the change."
+                }
+              },
+              "patternProperties": {
+                "^x_": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "$ref": "common.schema.json#/$defs/markdown",
+            "description": "Additional booking notes."
+          }
+        },
+        "patternProperties": {
+          "^x_": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "patternProperties": {
+    "^x_": {}
+  },
+  "additionalProperties": false
+}

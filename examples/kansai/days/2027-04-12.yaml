@@ -1,0 +1,12 @@
+date: "2027-04-12"
+leg: osaka
+title: "Osaka → Fly Home"
+bookings:
+  - flight-return
+items:
+  - time: "11:00"
+    notes: |
+      Check out, train to Osaka, store bags in a station coin locker.
+  - time: "15:00"
+    notes: |
+      Head to KIX Terminal 1 (aim to arrive 3 hours before `SA102`).

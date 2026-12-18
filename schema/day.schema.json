@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "day.schema.json",
+  "title": "Trip day entry (days/*.yaml)",
+  "description": "One day or multi-day itinerary entry.",
+  "type": "object",
+  "required": [
+    "date",
+    "title"
+  ],
+  "properties": {
+    "date": {
+      "$ref": "common.schema.json#/$defs/isoDate",
+      "description": "Entry start date."
+    },
+    "end_date": {
+      "$ref": "common.schema.json#/$defs/isoDate",
+      "description": "Entry end date for multi-day spans (`>= date`)."
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort tie-breaker when multiple entries share `date`."
+    },
+    "leg": {
+      "$ref": "common.schema.json#/$defs/slug",
+      "description": "Must match a `legs[].id` in `trip.yaml`."
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString",
+      "description": "Entry headline."
+    },
+    "subtitle": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString",
+      "description": "Optional short summary line for the entry."
+    },
+    "route": {
+      "type": "object",
+      "description": "Transit or driving overview for the day.",
+      "properties": {
+        "drive": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString",
+          "description": "Short display duration (e.g. `2h 30m`)."
+        },
+        "distance_km": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Route distance in kilometers."
+        },
+        "summary": {
+          "$ref": "common.schema.json#/$defs/markdown",
+          "description": "Route summary prose."
+        },
+        "links": {
+          "type": "array",
+          "description": "Map or route links.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "$ref": "common.schema.json#/$defs/nonEmptyString",
+                "description": "Link text."
+              },
+              "url": {
+                "$ref": "common.schema.json#/$defs/httpUrl",
+                "description": "Route URL."
+              }
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
+    },
+    "bookings": {
+      "type": "array",
+      "description": "Day-level booking references (stays, flights, car pick-up/drop-off, documents). Each entry is a booking `id` slug or a reference object.",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "common.schema.json#/$defs/slug"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/slug",
+                "description": "Must match a `bookings[].id` in `bookings.yaml`."
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "checkin",
+                  "stay",
+                  "checkout",
+                  "pickup",
+                  "dropoff"
+                ],
+                "description": "How the booking applies on this day."
+              },
+              "note": {
+                "$ref": "common.schema.json#/$defs/markdown",
+                "description": "Day-specific note for this booking."
+              }
+            },
+            "patternProperties": {
+              "^x_": {}
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "notes": {
+      "$ref": "common.schema.json#/$defs/markdown",
+      "description": "Day-level prose (e.g. overview, callouts, or tables)."
+    },
+    "items": {
+      "type": "array",
+      "description": "Ordered timeline entries for the day.",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "notes"
+            ],
+            "properties": {
+              "notes": {
+                "pattern": "\\S"
+              }
+            }
+          },
+          {
+            "required": [
+              "bookings"
+            ],
+            "properties": {
+              "bookings": {
+                "minItems": 1
+              }
+            }
+          }
+        ],
+        "properties": {
+          "time": {
+            "$ref": "common.schema.json#/$defs/isoTime",
+            "description": "Start time."
+          },
+          "end": {
+            "$ref": "common.schema.json#/$defs/isoTime",
+            "description": "End time."
+          },
+          "approx": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether `time` is approximate."
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the item is optional (may combine with `time`)."
+          },
+          "highlight": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the item is a priority or must-do stop."
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Short label used when `time` is omitted (e.g. `1`, `PM`, `4/12`)."
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/slug"
+            },
+            "description": "Booking IDs (from `bookings.yaml`) attached to this item."
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            },
+            "description": "Copyable tokens not tied to a booking."
+          },
+          "notes": {
+            "$ref": "common.schema.json#/$defs/markdown",
+            "description": "Item description."
+          }
+        },
+        "patternProperties": {
+          "^x_": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "patternProperties": {
+    "^x_": {}
+  },
+  "additionalProperties": false
+}

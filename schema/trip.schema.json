@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trip.schema.json",
+  "title": "Trip manifest (trip.yaml)",
+  "description": "Top-level manifest marking a directory as a trip.",
+  "type": "object",
+  "required": [
+    "schema",
+    "title"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1,
+      "description": "Specification schema version."
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString",
+      "description": "Full trip title."
+    },
+    "short_title": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString",
+      "description": "Compact label for headers and navigation (falls back to `title`)."
+    },
+    "start": {
+      "$ref": "common.schema.json#/$defs/isoDate",
+      "description": "Trip start date."
+    },
+    "end": {
+      "$ref": "common.schema.json#/$defs/isoDate",
+      "description": "Trip end date (`>= start` when both are set)."
+    },
+    "timezone": {
+      "$ref": "common.schema.json#/$defs/timezone",
+      "description": "Default timezone for the trip."
+    },
+    "travelers": {
+      "type": "array",
+      "description": "People on the trip, referenced by `id` from `bookings.yaml`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/slug",
+            "description": "Unique traveler identifier within `trip.yaml`."
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Full display name."
+          },
+          "short_name": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Compact display name (falls back to `name`)."
+          }
+        },
+        "patternProperties": {
+          "^x_": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "legs": {
+      "type": "array",
+      "description": "Ordered trip segments or regions, referenced by `id` from `days/*.yaml`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/slug",
+            "description": "Unique leg identifier within `trip.yaml`."
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Full leg title."
+          },
+          "short_title": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Compact leg label (falls back to `title`)."
+          }
+        },
+        "patternProperties": {
+          "^x_": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "patternProperties": {
+    "^x_": {}
+  },
+  "additionalProperties": false
+}

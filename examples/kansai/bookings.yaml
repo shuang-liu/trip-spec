@@ -1,0 +1,118 @@
+bookings:
+  - id: flight-outbound
+    type: flight
+    status: confirmed
+    title: "Sample Air SA101"
+    short_title: "SA101"
+    subtitle: "SEA → KIX · Nonstop"
+    start: "2027-04-09T13:10"
+    end: "2027-04-10T16:00"
+    timezone: "America/Los_Angeles"
+    end_timezone: "Asia/Tokyo"
+    codes:
+      - label: "PNR"
+        value: "EX4M9L"
+    cost:
+      amount: 1480
+      currency: "USD"
+      status: paid
+    passengers:
+      - traveler: alex
+        codes:
+          - label: "Ticket"
+            value: "0012345678901"
+          - label: "Seat"
+            value: "24A"
+      - traveler: sam
+        codes:
+          - label: "Ticket"
+            value: "0012345678902"
+          - label: "Seat"
+            value: "24B"
+    updates:
+      - date: "2027-02-01"
+        note: "Seats 24A/24B selected online (not printed on original receipt)."
+    notes: |
+      1×23 kg checked bag + 1×10 kg carry-on per traveler.
+
+  - id: stay-kyoto-inn
+    type: stay
+    status: confirmed
+    title: "Kamo River Inn"
+    short_title: "Kamo River Inn"
+    subtitle: "Twin Room · 2 nights"
+    url: "https://example.com/kamo-river-inn"
+    start: "2027-04-10T15:00"
+    end: "2027-04-12T11:00"
+    codes:
+      - label: "Booking"
+        value: "KR-10042"
+      - label: "Door code"
+        value: "4820#"
+      - label: "Wi-Fi"
+        value: "kamo-guest"
+    location:
+      address: "123 Kiyamachi-dori, Nakagyo-ku, Kyoto"
+      lat: 35.0085
+      lng: 135.7709
+    contact:
+      phone: "+81 75-000-0100"
+      email: "stay@example.com"
+    cost:
+      amount: 42000
+      currency: "JPY"
+      status: due
+      note: "Pay at front desk"
+    cancel_by: "2027-04-07T18:00"
+    cancel_note: "Free cancellation"
+    laundry:
+      status: available
+      note: "Coin washer/dryer on 2F (IC card accepted)"
+    notes: |
+      Front desk staffed until 22:00; use the door code after hours.
+
+  - id: activity-tea-house
+    type: activity
+    status: confirmed
+    title: "Uji Tea Tasting"
+    start: "2027-04-11T10:30"
+    end: "2027-04-11T11:30"
+    codes:
+      - label: "Ref"
+        value: "#0429"
+    cost:
+      amount: 6000
+      currency: "JPY"
+      status: paid
+    cancel_by: "2027-04-10T10:30"
+    cancel_note: "Full refund 24h prior"
+
+  - id: activity-cycling
+    type: activity
+    status: unbooked
+    title: "Arashiyama Morning Bike Rental"
+    url: "https://example.com/kyoto-bikes"
+    start: "2027-04-11T08:00"
+    travelers: [sam]
+    book_opens: "2027-03-11"
+    book_by: "2027-04-01"
+    cost:
+      amount: 2500
+      currency: "JPY"
+      status: estimated
+    notes: |
+      Reserve an e-bike online once the 30-day window opens.
+
+  - id: flight-return
+    type: flight
+    status: confirmed
+    title: "Sample Air SA102"
+    short_title: "SA102"
+    subtitle: "KIX → SEA · Nonstop"
+    start: "2027-04-12T18:00"
+    end: "2027-04-12T11:30"
+    timezone: "Asia/Tokyo"
+    end_timezone: "America/Los_Angeles"
+    codes:
+      - label: "PNR"
+        value: "EX4M9L"

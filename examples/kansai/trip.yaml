@@ -1,0 +1,22 @@
+schema: 1
+title: "Kansai Spring — Kyoto & Osaka"
+short_title: "Kansai"
+start: "2027-04-10"
+end: "2027-04-12"
+timezone: "Asia/Tokyo"
+
+travelers:
+  - id: alex
+    name: "Alex Rivera"
+    short_name: "Alex"
+  - id: sam
+    name: "Sam Patel"
+    short_name: "Sam"
+
+legs:
+  - id: kyoto
+    title: "Kyoto (Apr 10–11 · 2 nights)"
+    short_title: "Kyoto"
+  - id: osaka
+    title: "Osaka & Return (Apr 12)"
+    short_title: "Osaka"

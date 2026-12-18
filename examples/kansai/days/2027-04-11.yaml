@@ -1,0 +1,23 @@
+date: "2027-04-11"
+leg: kyoto
+title: "Kyoto & Uji"
+bookings:
+  - id: stay-kyoto-inn
+    role: stay
+    note: "Check out at 11:00 tomorrow."
+items:
+  - time: "08:00"
+    end: "09:30"
+    optional: true
+    bookings: [activity-cycling]
+    notes: |
+      Optional early ride along the river (Sam solo).
+  - time: "10:30"
+    end: "11:30"
+    highlight: true
+    bookings: [activity-tea-house]
+    notes: |
+      Guided matcha tasting in Uji; arrive 10 minutes early.
+  - label: "PM"
+    notes: |
+      Stroll Higashiyama and see the [overview notes](../notes/overview.md) for rain backups.
