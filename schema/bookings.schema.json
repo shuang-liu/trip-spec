@@ -28,9 +28,12 @@
             "enum": [
               "flight",
               "train",
+              "bus",
               "transit",
               "ferry",
+              "cruise",
               "car",
+              "rental",
               "transfer",
               "stay",
               "activity",
@@ -78,7 +81,7 @@
           },
           "timezone": {
             "$ref": "common.schema.json#/$defs/timezone",
-            "description": "Timezone for `start` and `cancel_by` (falls back to `trip.yaml` `timezone`)."
+            "description": "Timezone for `start`, `cancel_by`, `book_opens`, and `book_by` (falls back to `trip.yaml` `timezone`)."
           },
           "end_timezone": {
             "$ref": "common.schema.json#/$defs/timezone",
@@ -89,8 +92,17 @@
             "items": {
               "$ref": "common.schema.json#/$defs/slug"
             },
+            "minItems": 1,
             "uniqueItems": true,
             "description": "Subset of `trip.yaml` `travelers[].id`. Omit when the booking applies to everyone."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/nonEmptyString"
+            },
+            "uniqueItems": true,
+            "description": "Optional short labels or badges for display and filtering (e.g. `Free night`, `Points`, `Coin laundry`)."
           },
           "backup_for": {
             "$ref": "common.schema.json#/$defs/slug",
@@ -104,46 +116,12 @@
             "description": "Explicitly copyable tokens (PNR, order ID, PIN, door code, Wi-Fi, etc.)."
           },
           "location": {
-            "type": "object",
-            "description": "Venue, address, coordinates, or map link.",
-            "properties": {
-              "name": {
-                "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Place or meeting-point name."
-              },
-              "address": {
-                "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Street address."
-              },
-              "lat": {
-                "type": "number",
-                "minimum": -90,
-                "maximum": 90,
-                "description": "WGS 84 latitude in decimal degrees."
-              },
-              "lng": {
-                "type": "number",
-                "minimum": -180,
-                "maximum": 180,
-                "description": "WGS 84 longitude in decimal degrees."
-              },
-              "url": {
-                "$ref": "common.schema.json#/$defs/httpUrl",
-                "description": "Map or directions URL."
-              }
-            },
-            "dependentRequired": {
-              "lat": [
-                "lng"
-              ],
-              "lng": [
-                "lat"
-              ]
-            },
-            "patternProperties": {
-              "^x_": {}
-            },
-            "additionalProperties": false
+            "$ref": "common.schema.json#/$defs/location",
+            "description": "Venue, address, coordinates, or map link (or departure/pick-up location when paired with `end_location`)."
+          },
+          "end_location": {
+            "$ref": "common.schema.json#/$defs/location",
+            "description": "Arrival or drop-off location when different from `location` (e.g. flights, trains, one-way rentals)."
           },
           "contact": {
             "type": "object",
@@ -174,7 +152,7 @@
               "amount": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Total amount in `currency`."
+                "description": "Cash amount in `currency` (record points, miles, or free-night certificates in `note`)."
               },
               "currency": {
                 "$ref": "common.schema.json#/$defs/currency",
@@ -192,7 +170,7 @@
               },
               "note": {
                 "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Short pricing or payment note (e.g. deposit, points, pay at desk)."
+                "description": "Short pricing or payment note (e.g. deposit, points, free-night certificate, pay at desk)."
               }
             },
             "dependentRequired": {
@@ -207,7 +185,7 @@
           },
           "cancel_by": {
             "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
-            "description": "Cancellation deadline (drives derived deadline views)."
+            "description": "Cancellation deadline in `timezone` (drives derived deadline views)."
           },
           "cancel_note": {
             "$ref": "common.schema.json#/$defs/nonEmptyString",
@@ -215,41 +193,15 @@
           },
           "book_opens": {
             "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
-            "description": "When booking opens (useful for `status: unbooked`)."
+            "description": "When booking opens in `timezone` (useful for `status: unbooked`)."
           },
           "book_by": {
             "$ref": "common.schema.json#/$defs/isoDateOrDateTime",
-            "description": "Target date or time to finish booking."
+            "description": "Target date or time in `timezone` to finish booking."
           },
-          "laundry": {
-            "type": "object",
-            "description": "Laundry availability (typically on `stay` bookings).",
-            "required": [
-              "status"
-            ],
-            "properties": {
-              "status": {
-                "type": "string",
-                "enum": [
-                  "available",
-                  "tight",
-                  "none"
-                ],
-                "description": "Laundry availability level."
-              },
-              "note": {
-                "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Details such as coin/card payment, hours, or dryer availability."
-              }
-            },
-            "patternProperties": {
-              "^x_": {}
-            },
-            "additionalProperties": false
-          },
-          "passengers": {
+          "participants": {
             "type": "array",
-            "description": "Per-traveler breakdown (e.g. individual e-tickets, seats, or visas).",
+            "description": "Per-traveler breakdown (e.g. individual e-tickets, seats, permits, or visas).",
             "items": {
               "type": "object",
               "anyOf": [
@@ -336,6 +288,11 @@
             "$ref": "common.schema.json#/$defs/markdown",
             "description": "Additional booking notes."
           }
+        },
+        "dependentRequired": {
+          "end_timezone": [
+            "end"
+          ]
         },
         "patternProperties": {
           "^x_": {}

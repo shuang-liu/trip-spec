@@ -27,9 +27,9 @@ def test_generator_reflects_new_enum_value_and_rejects_missing_description():
     schemas = gen.load_schemas(ROOT / "schema")
 
     mutated = copy.deepcopy(schemas)
-    mutated["bookings.schema.json"]["properties"]["bookings"]["items"]["properties"]["type"]["enum"].append("cruise")
+    mutated["bookings.schema.json"]["properties"]["bookings"]["items"]["properties"]["type"]["enum"].append("helicopter")
     sections = gen.build_sections(mutated)
-    assert "`cruise`" in sections["bookings"]
+    assert "`helicopter`" in sections["bookings"]
 
     missing = copy.deepcopy(schemas)
     missing["trip.schema.json"]["properties"]["nickname"] = {"type": "string"}

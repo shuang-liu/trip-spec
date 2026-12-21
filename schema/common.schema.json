@@ -110,6 +110,49 @@
         "^x_": {}
       },
       "additionalProperties": false
+    },
+    "location": {
+      "title": "location",
+      "type": "object",
+      "description": "A venue, station, airport, address, coordinates, or map link.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Place, station, airport, or meeting-point name."
+        },
+        "address": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Street address."
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "WGS 84 latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "WGS 84 longitude in decimal degrees."
+        },
+        "url": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "Map or directions URL."
+        }
+      },
+      "dependentRequired": {
+        "lat": [
+          "lng"
+        ],
+        "lng": [
+          "lat"
+        ]
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -2,7 +2,8 @@ date: "2027-04-12"
 leg: osaka
 title: "Osaka → Fly Home"
 bookings:
-  - flight-return
+  - id: flight-return
+    role: depart
 items:
   - time: "11:00"
     notes: |

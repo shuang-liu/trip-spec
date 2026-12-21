@@ -2,9 +2,11 @@ date: "2027-04-10"
 leg: kyoto
 title: "Arrive KIX → Kyoto"
 route:
-  summary: "Haruka limited express from Kansai Airport to Kyoto Station (~75 min)."
+  duration: "75 min by rail"
+  summary: "Haruka limited express from Kansai Airport to Kyoto Station."
 bookings:
-  - flight-outbound
+  - id: flight-outbound
+    role: arrive
   - id: stay-kyoto-inn
     role: checkin
 items:

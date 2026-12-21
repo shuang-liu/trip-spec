@@ -17,8 +17,8 @@ A minimal, viewer-agnostic, Git-native specification for collaborative travel pl
 ├── bookings.yaml        # optional — single source of truth for bookings & travel docs
 ├── days/*.yaml          # optional — one file per day or multi-day entry
 ├── checklist.md         # optional — manual non-booking GFM task lists
-├── notes/*.md           # optional — reader-facing Markdown docs (optional frontmatter)
-└── attachments/         # optional — referenced files (e.g. confirmation PDFs)
+├── notes/**/*.md        # optional — reader-facing Markdown docs (flat or nested)
+└── attachments/         # optional — referenced files (PDFs, images, maps, etc.)
 ```
 
 ## Validate locally
@@ -26,7 +26,7 @@ A minimal, viewer-agnostic, Git-native specification for collaborative travel pl
 Requires Python 3.10+. Install a pinned release tag into a virtual environment (or via `pipx` / `uvx`):
 
 ```bash
-python3 -m pip install "git+https://github.com/shuang-liu/trip-spec@v0.1.0"
+python3 -m pip install "git+https://github.com/shuang-liu/trip-spec@v0.2.0"
 trip-validate path/to/trip-or-repo
 ```
 
@@ -35,7 +35,6 @@ Enable optional repository-policy checks as needed:
 ```bash
 trip-validate \
   --no-orphans \
-  --flat-pdfs \
   --no-stray-root-md \
   --require-referenced-bookings \
   path/to/trip-or-repo
@@ -61,10 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shuang-liu/trip-spec@v0.1.0
+      - uses: shuang-liu/trip-spec@v0.2.0
         with:
           no-orphans: true
-          flat-pdfs: true
           no-stray-root-md: true
           require-referenced-bookings: true
 ```
@@ -76,7 +74,7 @@ All `with:` inputs are optional (`path` defaults to `.`; policy flags default to
 Each schema file uses a relative `$id` and relative `$ref` to `common.schema.json`, so you can reference any pinned tag directly (for example with `yaml-language-server`):
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuang-liu/trip-spec/v0.1.0/schema/trip.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuang-liu/trip-spec/v0.2.0/schema/trip.schema.json
 ```
 
 ## Development

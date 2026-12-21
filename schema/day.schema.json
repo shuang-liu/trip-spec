@@ -2,29 +2,48 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "day.schema.json",
   "title": "Trip day entry (days/*.yaml)",
-  "description": "One day or multi-day itinerary entry.",
+  "description": "One day or multi-day itinerary entry (dated or undated).",
   "type": "object",
   "required": [
-    "date",
     "title"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "required": [
+        "label"
+      ]
+    }
   ],
   "properties": {
     "date": {
       "$ref": "common.schema.json#/$defs/isoDate",
-      "description": "Entry start date."
+      "description": "Entry start date (omit for undated plans and set `label`)."
     },
     "end_date": {
       "$ref": "common.schema.json#/$defs/isoDate",
       "description": "Entry end date for multi-day spans (`>= date`)."
     },
+    "label": {
+      "$ref": "common.schema.json#/$defs/nonEmptyString",
+      "description": "Short display label when `date` is omitted (e.g. `Day 1`, `Fri`, `Weekend`), or to override the formatted date."
+    },
     "order": {
       "type": "integer",
       "default": 0,
-      "description": "Sort tie-breaker when multiple entries share `date`."
+      "description": "Sort tie-breaker when multiple entries share `date` (or primary sort key for undated entries)."
     },
     "leg": {
       "$ref": "common.schema.json#/$defs/slug",
       "description": "Must match a `legs[].id` in `trip.yaml`."
+    },
+    "timezone": {
+      "$ref": "common.schema.json#/$defs/timezone",
+      "description": "Timezone for `items[].time` and `items[].end` on this day (overrides `leg` and `trip.yaml` `timezone`)."
     },
     "title": {
       "$ref": "common.schema.json#/$defs/nonEmptyString",
@@ -34,13 +53,21 @@
       "$ref": "common.schema.json#/$defs/nonEmptyString",
       "description": "Optional short summary line for the entry."
     },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/nonEmptyString"
+      },
+      "uniqueItems": true,
+      "description": "Optional short labels or badges for the day (e.g. `Hand-wash`, `Transit`, `Workday`)."
+    },
     "route": {
       "type": "object",
       "description": "Transit or driving overview for the day.",
       "properties": {
-        "drive": {
+        "duration": {
           "$ref": "common.schema.json#/$defs/nonEmptyString",
-          "description": "Short display duration (e.g. `2h 30m`)."
+          "description": "Short display transit or driving duration (e.g. `2h 30m`, `75 min by rail`)."
         },
         "distance_km": {
           "type": "number",
@@ -107,7 +134,9 @@
                   "stay",
                   "checkout",
                   "pickup",
-                  "dropoff"
+                  "dropoff",
+                  "depart",
+                  "arrive"
                 ],
                 "description": "How the booking applies on this day."
               },
@@ -136,6 +165,11 @@
         "anyOf": [
           {
             "required": [
+              "title"
+            ]
+          },
+          {
+            "required": [
               "notes"
             ],
             "properties": {
@@ -162,7 +196,7 @@
           },
           "end": {
             "$ref": "common.schema.json#/$defs/isoTime",
-            "description": "End time."
+            "description": "End time (if earlier than `time`, represents an overnight span ending the next day)."
           },
           "approx": {
             "type": "boolean",
@@ -172,7 +206,7 @@
           "optional": {
             "type": "boolean",
             "default": false,
-            "description": "Whether the item is optional (may combine with `time`)."
+            "description": "Whether the item is optional (may combine with `time` or `label`)."
           },
           "highlight": {
             "type": "boolean",
@@ -181,7 +215,28 @@
           },
           "label": {
             "$ref": "common.schema.json#/$defs/nonEmptyString",
-            "description": "Short label used when `time` is omitted (e.g. `1`, `PM`, `4/12`)."
+            "description": "Short label used when `time` is omitted (e.g. `1`, `PM`, `Evening`)."
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Optional short headline for the entry, rendered ahead of `notes`."
+          },
+          "travelers": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/slug"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Subset of `trip.yaml` `travelers[].id` when this item applies to specific people. Omit when it applies to everyone."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/nonEmptyString"
+            },
+            "uniqueItems": true,
+            "description": "Optional short labels or badges for the entry (e.g. `Rain backup`, `Solo`)."
           },
           "bookings": {
             "type": "array",
@@ -202,12 +257,25 @@
             "description": "Item description."
           }
         },
+        "dependentRequired": {
+          "end": [
+            "time"
+          ],
+          "approx": [
+            "time"
+          ]
+        },
         "patternProperties": {
           "^x_": {}
         },
         "additionalProperties": false
       }
     }
+  },
+  "dependentRequired": {
+    "end_date": [
+      "date"
+    ]
   },
   "patternProperties": {
     "^x_": {}

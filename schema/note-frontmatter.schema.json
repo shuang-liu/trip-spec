@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "note-frontmatter.schema.json",
-  "title": "Note frontmatter (notes/*.md)",
-  "description": "Optional YAML frontmatter for reference documents in `notes/*.md`.",
+  "title": "Note frontmatter (notes/**/*.md)",
+  "description": "Optional YAML frontmatter for reference documents in `notes/**/*.md`.",
   "type": "object",
   "properties": {
     "title": {
@@ -16,7 +16,7 @@
     "order": {
       "type": "number",
       "default": 100,
-      "description": "Sort order (ties broken by filename)."
+      "description": "Sort order (ties broken by relative path under `notes/`)."
     }
   },
   "patternProperties": {

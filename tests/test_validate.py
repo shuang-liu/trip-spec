@@ -57,12 +57,11 @@ def test_example_kansai_passes_all_strict_flags():
     errs, stats = validate_trip(
         EXAMPLE,
         no_orphans=True,
-        flat_pdfs=True,
         no_stray_root_md=True,
         require_referenced_bookings=True,
     )
     assert errs == []
-    assert stats == {"days": 3, "bookings": 5, "notes": 1, "attachments": 0}
+    assert stats == {"days": 3, "bookings": 5, "notes": 2, "attachments": 0}
 
 
 def test_minimal_trip_and_extensions_allowed(tmp_path: Path):
@@ -78,7 +77,6 @@ def test_minimal_trip_and_extensions_allowed(tmp_path: Path):
     errs, stats = validate_trip(
         tmp_path,
         no_orphans=True,
-        flat_pdfs=True,
         no_stray_root_md=True,
         require_referenced_bookings=True,
     )
@@ -193,7 +191,13 @@ def test_calendar_dates_timezones_and_utc_ordering(tmp_path: Path):
     write_trip(
         tmp_path,
         {
-            "trip.yaml": 'schema: 1\ntitle: "T"\nstart: "2027-04-12"\nend: "2027-04-10"\ntimezone: "Mars/Olympus"\n',
+            "trip.yaml": (
+                'schema: 1\ntitle: "T"\nstart: "2027-04-12"\nend: "2027-04-10"\ntimezone: "Mars/Olympus"\n'
+                "legs:\n"
+                "  - id: leg1\n"
+                '    title: "Leg 1"\n'
+                '    timezone: "Saturn/Titan"\n'
+            ),
             "bookings.yaml": (
                 "bookings:\n"
                 "  - id: bad-date\n"
@@ -222,12 +226,15 @@ def test_calendar_dates_timezones_and_utc_ordering(tmp_path: Path):
                 '    end: "2027-04-12T11:00"\n'
                 '    timezone: "Asia/Tokyo"\n'
             ),
+            "days/d1.yaml": 'date: "2027-04-10"\ntitle: "D"\ntimezone: "Pluto/Charon"\n',
         },
     )
     errs, _ = validate_trip(tmp_path)
     joined = "\n".join(errs)
     assert "end (2027-04-10) is before start (2027-04-12)" in joined
     assert "unknown IANA timezone 'Mars/Olympus'" in joined
+    assert "unknown IANA timezone 'Saturn/Titan'" in joined
+    assert "unknown IANA timezone 'Pluto/Charon'" in joined
     assert "invalid calendar date '2027-02-29'" in joined
     assert "invalid calendar date '2027-04-31T10:00'" in joined
     assert "eastbound-ok" not in joined
@@ -246,17 +253,22 @@ def test_dependent_required_bounds_enums_and_anyof_oneof(tmp_path: Path):
                 "    type: spaceship\n"
                 '    title: "X"\n'
                 "    travelers: [alex, alex, ghost]\n"
+                "    tags: [dup, dup]\n"
                 "    backup_for: b1\n"
+                '    end_timezone: "Asia/Tokyo"\n'
                 "    location:\n"
                 "      lat: 95\n"
+                "    end_location:\n"
+                "      lng: 190\n"
                 "    cost:\n"
                 "      amount: -5\n"
-                "    passengers:\n"
-                "      - notes: \"missing id and label\"\n"
+                "    participants:\n"
+                '      - notes: "missing id and label"\n'
                 "      - traveler: ghost\n"
                 "  - id: b2\n"
                 "    type: stay\n"
                 '    title: "Y"\n'
+                "    travelers: []\n"
                 "    backup_for: nope\n"
                 "  - id: b1\n"
                 "    type: stay\n"
@@ -267,6 +279,7 @@ def test_dependent_required_bounds_enums_and_anyof_oneof(tmp_path: Path):
                 'end_date: "2027-04-09"\n'
                 "leg: missing-leg\n"
                 'title: "D"\n'
+                "tags: [a, a]\n"
                 "route:\n"
                 "  distance_km: 0\n"
                 "bookings:\n"
@@ -279,6 +292,16 @@ def test_dependent_required_bounds_enums_and_anyof_oneof(tmp_path: Path):
                 '  - notes: "   "\n'
                 "  - bookings: []\n"
                 "  - bookings: [b1]\n"
+                '  - title: "Headline only"\n'
+                '  - end: "11:00"\n'
+                '    title: "Missing time"\n'
+                "  - approx: true\n"
+                '    title: "Approx without time"\n'
+                "  - travelers: []\n"
+                '    title: "Empty travelers"\n'
+                "  - travelers: [ghost]\n"
+                "    tags: [x, x]\n"
+                '    title: "Bad traveler and dup tag"\n'
             ),
         },
     )
@@ -286,28 +309,113 @@ def test_dependent_required_bounds_enums_and_anyof_oneof(tmp_path: Path):
     joined = "\n".join(errs)
     assert "invalid 'spaceship'" in joined
     assert "duplicate value 'alex'" in joined
+    assert "duplicate value 'dup'" in joined
     assert "unknown traveler 'ghost'" in joined
     assert "backup_for cannot reference itself" in joined
     assert "backup_for: unknown booking 'nope'" in joined
     assert "duplicate booking id 'b1'" in joined
+    assert "'end' is required when 'end_timezone' is set" in joined
     assert "'lng' is required when 'lat' is set" in joined
     assert "lat: must be <= 90" in joined
+    assert "'lat' is required when 'lng' is set" in joined
+    assert "lng: must be <= 180" in joined
     assert "'currency' is required when 'amount' is set" in joined
     assert "amount: must be >= 0" in joined
-    assert "passengers[0]: requires at least one of: 'traveler', 'label'" in joined
+    assert "participants[0]: requires at least one of: 'traveler', 'label'" in joined
+    assert "bookings[b2].travelers: must not be empty" in joined
     assert "end_date (2027-04-09) is before date (2027-04-10)" in joined
     assert "unknown leg 'missing-leg'" in joined
+    assert "tags: duplicate value 'a'" in joined
     assert "distance_km: must be > 0" in joined
-    assert "days/d1.yaml:9: bookings[0].role: invalid 'bogus'" in joined
-    assert "days/d1.yaml:10: bookings[0]: unknown key 'extra'" in joined
-    assert "days/d1.yaml:11: bookings[1]: expected string or mapping, got int" in joined
+    assert "days/d1.yaml:10: bookings[0].role: invalid 'bogus'" in joined
+    assert "days/d1.yaml:11: bookings[0]: unknown key 'extra'" in joined
+    assert "days/d1.yaml:12: bookings[1]: expected string or mapping, got int" in joined
     assert "unknown booking 'missing-bk'" in joined
-    assert "items[0]: requires at least one of: non-empty 'notes', non-empty 'bookings'" in joined
-    assert "items[1]: requires at least one of: non-empty 'notes', non-empty 'bookings'" in joined
+    assert "items[0]: requires at least one of: 'title', non-empty 'notes', non-empty 'bookings'" in joined
+    assert "items[1]: requires at least one of: 'title', non-empty 'notes', non-empty 'bookings'" in joined
     assert "items[2]" not in joined
+    assert "items[3]" not in joined
+    assert "items[4]: 'time' is required when 'end' is set" in joined
+    assert "items[5]: 'time' is required when 'approx' is set" in joined
+    assert "items[6].travelers: must not be empty" in joined
+    assert "items[7].travelers[0]: unknown traveler 'ghost'" in joined
+    assert "items[7].tags: duplicate value 'x'" in joined
 
 
-def test_markdown_links_attachments_and_policy_flags(tmp_path: Path):
+def test_v02_undated_days_new_enums_overnight_and_removed_v01_keys(tmp_path: Path):
+    write_trip(
+        tmp_path,
+        {
+            "trip.yaml": (
+                'schema: 1\ntitle: "Flexible"\n'
+                "travelers:\n"
+                '  - id: alex\n    name: "Alex"\n'
+                "legs:\n"
+                '  - id: north\n    title: "North"\n    timezone: "Europe/London"\n'
+            ),
+            "bookings.yaml": (
+                "bookings:\n"
+                '  - id: b-bus\n    type: bus\n    title: "Coach"\n'
+                '  - id: b-cruise\n    type: cruise\n    title: "Fjord Cruise"\n'
+                '  - id: b-rental\n    type: rental\n    title: "Kayak"\n'
+            ),
+            "days/day-1.yaml": (
+                'label: "Day 1"\n'
+                "order: 1\n"
+                "leg: north\n"
+                'timezone: "Europe/London"\n'
+                'title: "Undated Day"\n'
+                'tags: ["Hand-wash", "Transit"]\n'
+                "route:\n"
+                '  duration: "2h by coach"\n'
+                "bookings:\n"
+                "  - id: b-bus\n    role: depart\n"
+                "  - id: b-cruise\n    role: arrive\n"
+                "  - b-rental\n"
+                "items:\n"
+                '  - time: "23:00"\n'
+                '    end: "01:30"\n'
+                '    title: "Overnight crossing"\n'
+                "    travelers: [alex]\n"
+                '    tags: ["Night"]\n'
+            ),
+        },
+    )
+    errs, stats = validate_trip(tmp_path, require_referenced_bookings=True)
+    assert errs == []
+    assert stats == {"days": 1, "bookings": 3, "notes": 0, "attachments": 0}
+
+    # Verify undated edge cases and removed v0.1 keys are rejected.
+    bad = tmp_path / "bad"
+    write_trip(
+        bad,
+        {
+            "trip.yaml": 'schema: 1\ntitle: "Bad"\n',
+            "bookings.yaml": (
+                "bookings:\n"
+                "  - id: old\n"
+                "    type: stay\n"
+                '    title: "Old"\n'
+                "    laundry:\n"
+                "      status: available\n"
+                "    passengers:\n"
+                '      - label: "A"\n'
+            ),
+            "days/no-date-or-label.yaml": 'title: "Missing both"\n',
+            "days/end-without-date.yaml": 'label: "Weekend"\nend_date: "2027-04-12"\ntitle: "Bad span"\n',
+            "days/old-drive.yaml": 'date: "2027-04-10"\ntitle: "Old route"\nroute:\n  drive: "2h"\n',
+        },
+    )
+    errs_bad, _ = validate_trip(bad)
+    joined = "\n".join(errs_bad)
+    assert "unknown key 'laundry'" in joined
+    assert "unknown key 'passengers'" in joined
+    assert "no-date-or-label.yaml:1: day: requires at least one of: 'date', 'label'" in joined
+    assert "end-without-date.yaml:1: day: 'date' is required when 'end_date' is set" in joined
+    assert "old-drive.yaml:4: route: unknown key 'drive'" in joined
+
+
+def test_markdown_links_images_nested_notes_and_policy_flags(tmp_path: Path):
     outside = tmp_path.parent / f"{tmp_path.name}-outside.txt"
     outside.write_text("secret", encoding="utf-8")
     try:
@@ -339,18 +447,26 @@ def test_markdown_links_attachments_and_policy_flags(tmp_path: Path):
                     'title: "D"\n'
                     "bookings: [used]\n"
                     "notes: |\n"
-                    "  Good [note](../notes/n.md) and [ok](../attachments/ok.pdf).\n"
+                    "  Good [note](../notes/n.md), [nested](../notes/city/guide.md), and [ok](../attachments/ok.pdf).\n"
+                    '  Image ![Gate](../attachments/photos/gate.jpg "Front gate") and ![Map](<../attachments/trail map.png>).\n'
                     "  Bad [js](javascript:alert(1)) and [root](/etc/passwd).\n"
                     "  Escape [up](../../outside.txt) and [sym](../attachments/link.pdf).\n"
                     "  <!-- [ignored](./nope.md) -->\n"
                     "  `[code](./nope.md)`\n"
                 ),
-                "notes/n.md": "---\ntitle: \"N\"\nbad_key: 1\n---\nLine 5 [broken](./missing.md)\n",
+                "notes/n.md": '---\ntitle: "N"\nbad_key: 1\n---\nLine 5 [broken](./missing.md)\n',
+                "notes/city/guide.md": (
+                    '---\ntitle: "City Guide"\norder: 10\n---\n'
+                    "See [top](../n.md), [day](../../days/d1.yaml), and ![Photo](../../attachments/photos/gate.jpg).\n"
+                    "Wrong depth [bad](../attachments/ok.pdf).\n"
+                ),
+                "notes/city/junk.txt": "not markdown\n",
+                "notes/.drafts/skip.md": "hidden note ignored\n",
                 "checklist.md": "<<<<<<< HEAD\n- [ ] Task\n",
                 "attachments/ok.pdf": b"%PDF-1.4\n",
                 "attachments/orphan.pdf": b"%PDF-1.4\n",
-                "attachments/Bad Name.PDF": b"%PDF-1.4\n",
-                "attachments/sub/nested.pdf": b"%PDF-1.4\n",
+                "attachments/photos/gate.jpg": b"\xff\xd8\xff",
+                "attachments/trail map.png": b"\x89PNG",
                 "attachments/.hidden/skip.txt": b"ignore",
             },
         )
@@ -359,11 +475,11 @@ def test_markdown_links_attachments_and_policy_flags(tmp_path: Path):
         errs, stats = validate_trip(
             trip,
             no_orphans=True,
-            flat_pdfs=True,
             no_stray_root_md=True,
             require_referenced_bookings=True,
         )
         joined = "\n".join(errs)
+        assert stats["notes"] == 2  # notes/n.md and notes/city/guide.md (junk.txt & .drafts skipped)
         assert stats["attachments"] == 5  # .hidden/skip.txt excluded
         assert "stray.md:1: unexpected root Markdown file" in joined
         assert "attachments/../trip.yaml" in joined
@@ -371,71 +487,85 @@ def test_markdown_links_attachments_and_policy_flags(tmp_path: Path):
         assert "missing file 'attachments/missing.pdf'" in joined
         assert "booking 'unused' is not referenced" in joined
         assert "'gone'" not in joined
-        assert "days/d1.yaml:6: disallowed link scheme 'javascript'" in joined
-        assert "days/d1.yaml:6: root/protocol-relative link not allowed" in joined
-        assert "days/d1.yaml:7: relative link escapes trip root: '../../outside.txt'" in joined
-        assert "days/d1.yaml:7: relative link escapes trip root: '../attachments/link.pdf'" in joined
+        assert "days/d1.yaml:7: disallowed link scheme 'javascript'" in joined
+        assert "days/d1.yaml:7: root/protocol-relative link not allowed" in joined
+        assert "days/d1.yaml:8: relative link escapes trip root: '../../outside.txt'" in joined
+        assert "days/d1.yaml:8: relative link escapes trip root: '../attachments/link.pdf'" in joined
         assert "nope.md" not in joined
         assert "notes/n.md:3: frontmatter: unknown key 'bad_key'" in joined
         assert "notes/n.md:5: broken relative link './missing.md'" in joined
+        assert "notes/city/guide.md:6: broken relative link '../attachments/ok.pdf'" in joined
+        assert "notes/city/junk.txt:1: unexpected file in notes/ (expected *.md)" in joined
+        assert "skip.md" not in joined
         assert "checklist.md:1: unresolved Git conflict marker" in joined
         assert "attachments/orphan.pdf:1: unreferenced attachment" in joined
-        assert "attachments/Bad Name.PDF:1: attachment must be a flat lowercase .pdf" in joined
-        assert "attachments/sub/nested.pdf:1: attachment must be a flat lowercase .pdf" in joined
+        # Image attachments referenced by ![alt](...) are NOT flagged as orphans.
+        assert "gate.jpg" not in joined
+        assert "trail map.png" not in joined
         assert "skip.txt" not in joined
     finally:
         outside.unlink(missing_ok=True)
 
 
-def test_stray_root_md_and_nested_attachments_allowed_without_flags(tmp_path: Path):
+def test_stray_root_md_and_nested_notes_and_attachments_allowed_without_flags(tmp_path: Path):
     write_trip(
         tmp_path,
         {
             "trip.yaml": 'schema: 1\ntitle: "T"\n',
             "plan.md": "ignored unless --no-stray-root-md\n",
-            "attachments/sub/note.txt": "ok",
+            "notes/sub/deep/info.md": "Look at ![img](../../../attachments/sub/pic.jpg)\n",
+            "attachments/sub/pic.jpg": b"\xff\xd8\xff",
         },
     )
-    errs, _ = validate_trip(tmp_path)
+    errs, stats = validate_trip(tmp_path, no_orphans=True)
     assert errs == []
+    assert stats == {"days": 0, "bookings": 0, "notes": 1, "attachments": 1}
     errs_strict, _ = validate_trip(tmp_path, no_stray_root_md=True)
     assert any("plan.md:1: unexpected root Markdown file" in e for e in errs_strict)
 
 
 def test_directory_hygiene_and_discovery(tmp_path: Path):
-    write_trip(
-        tmp_path,
-        {
-            "alpha/trip.yaml": 'schema: 1\ntitle: "Alpha"\n',
-            "alpha/bookings.yml": "bookings: []\n",
-            "alpha/days/bad.yml": 'date: "2027-01-01"\ntitle: "B"\n',
-            "alpha/days/sub/x.yaml": 'date: "2027-01-01"\ntitle: "X"\n',
-            "alpha/notes/sub/x.md": "hi\n",
-            "alpha/notes/unclosed.md": "---\ntitle: Oops\n",
-            "beta/trip.yml": 'schema: 1\ntitle: "Beta"\n',
-            "docs/readme.md": "not a trip\n",
-            "attachments/trip.yaml": "ignored folder name\n",
-        },
-    )
-    trips, disc_errs = discover_targets(tmp_path)
-    assert [prefix for _, prefix in trips] == ["alpha/"]
-    assert disc_errs == ["beta/trip.yml:1: use trip.yaml, not trip.yml"]
+    outside = tmp_path.parent / f"{tmp_path.name}-outside-note.md"
+    outside.write_text("# Secret\n", encoding="utf-8")
+    try:
+        write_trip(
+            tmp_path,
+            {
+                "alpha/trip.yaml": 'schema: 1\ntitle: "Alpha"\n',
+                "alpha/bookings.yml": "bookings: []\n",
+                "alpha/days/bad.yml": 'date: "2027-01-01"\ntitle: "B"\n',
+                "alpha/days/sub/x.yaml": 'date: "2027-01-01"\ntitle: "X"\n',
+                "alpha/notes/sub/x.md": "hi\n",
+                "alpha/notes/unclosed.md": "---\ntitle: Oops\n",
+                "beta/trip.yml": 'schema: 1\ntitle: "Beta"\n',
+                "docs/readme.md": "not a trip\n",
+                "attachments/trip.yaml": "ignored folder name\n",
+            },
+        )
+        (tmp_path / "alpha" / "notes" / "escape.md").symlink_to(outside)
 
-    errs, _ = validate_trip(tmp_path / "alpha", "alpha/")
-    joined = "\n".join(errs)
-    assert "alpha/bookings.yml:1: use .yaml extension" in joined
-    assert "alpha/days/bad.yml:1: use .yaml extension" in joined
-    assert "alpha/days/sub:1: subdirectories inside days/" in joined
-    assert "alpha/notes/sub:1: subdirectories inside notes/" in joined
-    assert "alpha/notes/unclosed.md:1: unclosed YAML frontmatter" in joined
+        trips, disc_errs = discover_targets(tmp_path)
+        assert [prefix for _, prefix in trips] == ["alpha/"]
+        assert disc_errs == ["beta/trip.yml:1: use trip.yaml, not trip.yml"]
+
+        errs, _ = validate_trip(tmp_path / "alpha", "alpha/")
+        joined = "\n".join(errs)
+        assert "alpha/bookings.yml:1: use .yaml extension" in joined
+        assert "alpha/days/bad.yml:1: use .yaml extension" in joined
+        assert "alpha/days/sub:1: subdirectories inside days/" in joined
+        assert "subdirectories inside notes/" not in joined
+        assert "alpha/notes/escape.md:1: note path escapes trip root" in joined
+        assert "alpha/notes/unclosed.md:1: unclosed YAML frontmatter" in joined
+    finally:
+        outside.unlink(missing_ok=True)
 
 
 def test_cli_exit_codes(tmp_path: Path, capsys):
     assert main([
-        "--no-orphans", "--flat-pdfs", "--no-stray-root-md",
+        "--no-orphans", "--no-stray-root-md",
         "--require-referenced-bookings", str(EXAMPLE),
     ]) == 0
-    assert "OK — kansai: 3 days, 5 bookings, 1 notes, 0 attachments" in capsys.readouterr().out
+    assert "OK — kansai: 3 days, 5 bookings, 2 notes, 0 attachments" in capsys.readouterr().out
 
     assert main([str(tmp_path)]) == 1
     assert "no trip.yaml found" in capsys.readouterr().out

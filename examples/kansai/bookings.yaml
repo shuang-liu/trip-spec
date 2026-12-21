@@ -9,6 +9,10 @@ bookings:
     end: "2027-04-10T16:00"
     timezone: "America/Los_Angeles"
     end_timezone: "Asia/Tokyo"
+    location:
+      name: "Seattle-Tacoma International Airport (SEA)"
+    end_location:
+      name: "Kansai International Airport (KIX)"
     codes:
       - label: "PNR"
         value: "EX4M9L"
@@ -16,7 +20,7 @@ bookings:
       amount: 1480
       currency: "USD"
       status: paid
-    passengers:
+    participants:
       - traveler: alex
         codes:
           - label: "Ticket"
@@ -44,6 +48,7 @@ bookings:
     url: "https://example.com/kamo-river-inn"
     start: "2027-04-10T15:00"
     end: "2027-04-12T11:00"
+    tags: ["Coin laundry"]
     codes:
       - label: "Booking"
         value: "KR-10042"
@@ -65,11 +70,9 @@ bookings:
       note: "Pay at front desk"
     cancel_by: "2027-04-07T18:00"
     cancel_note: "Free cancellation"
-    laundry:
-      status: available
-      note: "Coin washer/dryer on 2F (IC card accepted)"
     notes: |
       Front desk staffed until 22:00; use the door code after hours.
+      Coin washer/dryer on 2F (IC card accepted).
 
   - id: activity-tea-house
     type: activity
@@ -88,7 +91,7 @@ bookings:
     cancel_note: "Full refund 24h prior"
 
   - id: activity-cycling
-    type: activity
+    type: rental
     status: unbooked
     title: "Arashiyama Morning Bike Rental"
     url: "https://example.com/kyoto-bikes"

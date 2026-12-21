@@ -96,7 +96,7 @@ def _anyof_info(obj_schema: dict[str, Any]) -> tuple[set[str], str | None]:
     if len(parts) == 2:
         note = f"At least one of {parts[0]} or {parts[1]} is required."
     else:
-        note = f"At least one of {', '.join(parts)} is required."
+        note = f"At least one of {', '.join(parts[:-1])}, or {parts[-1]} is required."
     return cond_keys, note
 
 
@@ -128,6 +128,10 @@ def _notes_for(
         parts.append(f"Must be `> {prop['exclusiveMinimum']}`.")
     if "exclusiveMaximum" in prop:
         parts.append(f"Must be `< {prop['exclusiveMaximum']}`.")
+    if prop.get("minItems") == 1:
+        parts.append("Non-empty.")
+    elif isinstance(prop.get("minItems"), int) and prop["minItems"] > 1:
+        parts.append(f"At least {prop['minItems']} items.")
     if prop.get("uniqueItems"):
         parts.append("Items must be unique.")
     mutual = [r for r in (dep_reqs or []) if r in (req_when or [])]

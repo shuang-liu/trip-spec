@@ -37,7 +37,7 @@ jobs:
             cd /tmp
             "$tmp_venv/bin/trip-validate" --version
             "$tmp_venv/bin/trip-validate" \
-              --no-orphans --flat-pdfs --no-stray-root-md --require-referenced-bookings \
+              --no-orphans --no-stray-root-md --require-referenced-bookings \
               "$GITHUB_WORKSPACE/examples/kansai"
           )
           rm -rf "$tmp_venv"
@@ -51,6 +51,5 @@ jobs:
         with:
           path: examples/kansai
           no-orphans: true
-          flat-pdfs: true
           no-stray-root-md: true
           require-referenced-bookings: true

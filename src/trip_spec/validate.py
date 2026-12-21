@@ -51,10 +51,11 @@ SCHEME_RE = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")
 ALLOWED_SCHEMES = {"http", "https", "mailto", "tel"}
 CONFLICT_RE = re.compile(r"^(<<<<<<<|=======|>>>>>>>)(\s|$)")
 FENCE_RE = re.compile(r"^ {0,3}```")
-MD_LINK_RE = re.compile(r"\[[^\]]*\]\(((?:[^()\s]+|\([^()\s]*\))+)\)")
+MD_LINK_RE = re.compile(
+    r"\[[^\]]*\]\(\s*(?:<([^<>\r\n]+)>|((?:[^()\s]+|\([^()\s]*\))+))(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
+)
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
 HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
-FLAT_PDF_RE = re.compile(r"^[^\s/\\)]+\.pdf\Z")
 ALLOWED_ROOT_MD = {"checklist.md", "agents.md", "readme.md", "license.md", "contributing.md"}
 
 YAML12_NULL = {"", "~", "null", "Null", "NULL"}
@@ -521,6 +522,11 @@ def _format_schema_error(
         op = {"minimum": ">=", "maximum": "<=", "exclusiveMinimum": ">", "exclusiveMaximum": "<"}[v]
         return [(node.line, f"{rel}:{node.line}: {ctx}: must be {op} {vv} (got {node.value!r})")]
 
+    if v == "minItems":
+        if vv == 1:
+            return [(node.line, f"{rel}:{node.line}: {ctx}: must not be empty")]
+        return [(node.line, f"{rel}:{node.line}: {ctx}: must contain at least {vv} items")]
+
     if v == "uniqueItems" and node.kind == "seq":
         seen: list[Any] = []
         out = []
@@ -642,7 +648,6 @@ def _check_markdown_links(
     is_literal_block: bool,
     referenced_atts: set[str],
     errors: list[str],
-    flat_pdfs: bool,
 ) -> None:
     clean = _strip_html_comments_outside_fences(text)
     base_dir = posixpath.dirname(file_rel_to_trip)
@@ -656,7 +661,7 @@ def _check_markdown_links(
         ln = (base_line + idx) if is_literal_block else base_line
         scan = INLINE_CODE_RE.sub("", line)
         for m in MD_LINK_RE.finditer(scan):
-            href = m.group(1).strip()
+            href = (m.group(1) or m.group(2)).strip()
             if not href or href.startswith("#"):
                 continue
             if href.startswith("//") or href.startswith("/"):
@@ -687,10 +692,6 @@ def _check_markdown_links(
                 continue
             if joined.startswith("attachments/") and target.is_file():
                 sub = joined[len("attachments/"):]
-                if flat_pdfs and not FLAT_PDF_RE.match(sub):
-                    errors.append(
-                        f"{disp_rel}:{ln}: attachment link must target a flat lowercase .pdf with no whitespace or ')': {href!r}"
-                    )
                 referenced_atts.add(sub)
 
 
@@ -708,7 +709,6 @@ def _walk_semantic_fields(
     disp_rel: str,
     referenced_atts: set[str],
     errors: list[str],
-    flat_pdfs: bool,
 ) -> None:
     """Walk parsed YAML alongside its JSON Schema to run format/link/file checks."""
     ref = subschema.get("$ref")
@@ -735,10 +735,6 @@ def _walk_semantic_fields(
                     and all(seg not in ("", ".", "..") for seg in parts)
                 ):
                     sub = "/".join(parts[1:])
-                    if flat_pdfs and not FLAT_PDF_RE.match(sub):
-                        errors.append(
-                            f"{disp_rel}:{node.line}: {ctx}: must be a flat lowercase .pdf with no whitespace or ')' (got {val!r})"
-                        )
                     target_path = trip_dir / val
                     if not _within_dir(target_path, trip_resolved):
                         errors.append(f"{disp_rel}:{node.line}: {ctx}: attachment path escapes trip root: {val!r}")
@@ -750,7 +746,7 @@ def _walk_semantic_fields(
             root, node, target, tf, path,
             root_label=root_label, trip_dir=trip_dir, trip_resolved=trip_resolved,
             file_rel=file_rel, disp_rel=disp_rel, referenced_atts=referenced_atts,
-            errors=errors, flat_pdfs=flat_pdfs,
+            errors=errors,
         )
         return
 
@@ -759,7 +755,7 @@ def _walk_semantic_fields(
         base_ln = node.line + 1 if is_lit else node.line
         _check_markdown_links(
             node.value, trip_dir, trip_resolved, file_rel, disp_rel,
-            base_ln, is_lit, referenced_atts, errors, flat_pdfs,
+            base_ln, is_lit, referenced_atts, errors,
         )
         return
 
@@ -771,7 +767,7 @@ def _walk_semantic_fields(
                     root, node, branch, schema_file, path,
                     root_label=root_label, trip_dir=trip_dir, trip_resolved=trip_resolved,
                     file_rel=file_rel, disp_rel=disp_rel, referenced_atts=referenced_atts,
-                    errors=errors, flat_pdfs=flat_pdfs,
+                    errors=errors,
                 )
         return
 
@@ -782,7 +778,7 @@ def _walk_semantic_fields(
                     root, node.value[k], prop_schema, schema_file, path + (k,),
                     root_label=root_label, trip_dir=trip_dir, trip_resolved=trip_resolved,
                     file_rel=file_rel, disp_rel=disp_rel, referenced_atts=referenced_atts,
-                    errors=errors, flat_pdfs=flat_pdfs,
+                    errors=errors,
                 )
     elif node.kind == "seq" and isinstance(subschema.get("items"), dict):
         item_schema = subschema["items"]
@@ -791,7 +787,7 @@ def _walk_semantic_fields(
                 root, child, item_schema, schema_file, path + (i,),
                 root_label=root_label, trip_dir=trip_dir, trip_resolved=trip_resolved,
                 file_rel=file_rel, disp_rel=disp_rel, referenced_atts=referenced_atts,
-                errors=errors, flat_pdfs=flat_pdfs,
+                errors=errors,
             )
 
 
@@ -821,7 +817,6 @@ def validate_trip(
     label_prefix: str = "",
     *,
     no_orphans: bool = False,
-    flat_pdfs: bool = False,
     no_stray_root_md: bool = False,
     require_referenced_bookings: bool = False,
 ) -> tuple[list[str], dict[str, int]]:
@@ -865,7 +860,7 @@ def validate_trip(
             root, root, schemas[schema_file], schema_file, (),
             root_label=root_label, trip_dir=trip_dir, trip_resolved=trip_resolved,
             file_rel=file_rel, disp_rel=disp(file_rel), referenced_atts=referenced_atts,
-            errors=errors, flat_pdfs=flat_pdfs,
+            errors=errors,
         )
 
     # 1. trip.yaml
@@ -953,14 +948,14 @@ def validate_trip(
                                 if tn.kind == "str" and _is_slug(tn.value) and tn.value not in traveler_ids:
                                     errors.append(f"{disp('bookings.yaml')}:{tn.line}: {ctx}.travelers[{j}]: unknown traveler {tn.value!r}")
 
-                        pseq = m.get("passengers")
+                        pseq = m.get("participants")
                         if pseq and pseq.kind == "seq":
                             for j, pn in enumerate(pseq.value):
                                 if pn.kind == "map":
                                     tid = _str_field(pn.value, "traveler")
                                     if tid and _is_slug(tid) and tid not in traveler_ids:
                                         errors.append(
-                                            f"{disp('bookings.yaml')}:{pn.value['traveler'].line}: {ctx}.passengers[{j}].traveler: unknown traveler {tid!r}"
+                                            f"{disp('bookings.yaml')}:{pn.value['traveler'].line}: {ctx}.participants[{j}].traveler: unknown traveler {tid!r}"
                                         )
 
                         bf = _str_field(m, "backup_for")
@@ -1028,6 +1023,11 @@ def validate_trip(
                 for j, inode in enumerate(iseq.value):
                     if inode.kind != "map":
                         continue
+                    itseq = inode.value.get("travelers")
+                    if itseq and itseq.kind == "seq":
+                        for k, tn in enumerate(itseq.value):
+                            if tn.kind == "str" and _is_slug(tn.value) and tn.value not in traveler_ids:
+                                errors.append(f"{disp(rel)}:{tn.line}: items[{j}].travelers[{k}]: unknown traveler {tn.value!r}")
                     ibseq = inode.value.get("bookings")
                     if ibseq and ibseq.kind == "seq":
                         for k, bn in enumerate(ibseq.value):
@@ -1048,18 +1048,19 @@ def validate_trip(
         if cl_txt is not None:
             _check_markdown_links(
                 cl_txt, trip_dir, trip_resolved, "checklist.md", disp("checklist.md"),
-                1, True, referenced_atts, errors, flat_pdfs,
+                1, True, referenced_atts, errors,
             )
 
-    # 5. notes/*.md
+    # 5. notes/**/*.md
     notes_dir = trip_dir / "notes"
     if notes_dir.is_dir():
-        for entry in sorted(notes_dir.iterdir()):
-            if entry.name.startswith("."):
+        for entry in sorted(notes_dir.rglob("*")):
+            rel_parts = entry.relative_to(notes_dir).parts
+            if any(part.startswith(".") for part in rel_parts) or entry.is_dir():
                 continue
-            rel = f"notes/{entry.name}"
-            if entry.is_dir():
-                errors.append(f"{disp(rel)}:1: subdirectories inside notes/ are not allowed")
+            rel = "notes/" + "/".join(rel_parts)
+            if not _within_dir(entry, trip_resolved):
+                errors.append(f"{disp(rel)}:1: note path escapes trip root")
                 continue
             if entry.suffix.lower() != ".md":
                 errors.append(f"{disp(rel)}:1: unexpected file in notes/ (expected *.md)")
@@ -1078,7 +1079,7 @@ def validate_trip(
             body_lines = n_txt.splitlines(keepends=True)[body_idx:]
             _check_markdown_links(
                 "".join(body_lines), trip_dir, trip_resolved, rel, disp(rel),
-                body_idx + 1, True, referenced_atts, errors, flat_pdfs,
+                body_idx + 1, True, referenced_atts, errors,
             )
 
     # 6. attachments/
@@ -1091,8 +1092,6 @@ def validate_trip(
                 continue
             sub = "/".join(rel_parts)
             on_disk.add(sub)
-            if flat_pdfs and not FLAT_PDF_RE.match(sub):
-                errors.append(f"{disp('attachments/' + sub)}:1: attachment must be a flat lowercase .pdf with no whitespace or ')'")
         stats["attachments"] = len(on_disk)
         if no_orphans:
             for sub in sorted(on_disk - referenced_atts):
@@ -1125,7 +1124,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("paths", nargs="*", help="Trip directory or repo root (defaults to current directory).")
     ap.add_argument("--no-orphans", action="store_true", help="Fail if any file in attachments/ is unreferenced.")
-    ap.add_argument("--flat-pdfs", action="store_true", help="Require attachments to be flat lowercase .pdf files without spaces or ')'.")
     ap.add_argument("--no-stray-root-md", action="store_true", help="Fail on unexpected *.md files directly in the trip root.")
     ap.add_argument("--require-referenced-bookings", action="store_true", help="Fail if a non-cancelled booking is not referenced in days/.")
     args = ap.parse_args(argv)
@@ -1147,7 +1145,6 @@ def main(argv: list[str] | None = None) -> int:
                 tdir,
                 prefix,
                 no_orphans=args.no_orphans,
-                flat_pdfs=args.flat_pdfs,
                 no_stray_root_md=args.no_stray_root_md,
                 require_referenced_bookings=args.require_referenced_bookings,
             )

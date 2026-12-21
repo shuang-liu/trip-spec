@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "trip-spec"
-version = "0.1.0"
+version = "0.2.0"
 description = "Minimal, viewer-agnostic, Git-native trip repository specification, JSON Schemas, and reference validator."
 readme = "README.md"
 license = "MIT"

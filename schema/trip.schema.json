@@ -36,7 +36,7 @@
     },
     "travelers": {
       "type": "array",
-      "description": "People on the trip, referenced by `id` from `bookings.yaml`.",
+      "description": "People on the trip, referenced by `id` from `bookings.yaml` and `days/*.yaml`.",
       "items": {
         "type": "object",
         "required": [
@@ -84,6 +84,10 @@
           "short_title": {
             "$ref": "common.schema.json#/$defs/nonEmptyString",
             "description": "Compact leg label (falls back to `title`)."
+          },
+          "timezone": {
+            "$ref": "common.schema.json#/$defs/timezone",
+            "description": "Default timezone for days in this leg (overrides `trip.yaml` `timezone`)."
           }
         },
         "patternProperties": {
